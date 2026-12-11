@@ -1,76 +1,32 @@
+// server.js — Entry point for FinanceIQ
 const express = require('express');
 const path = require('path');
-const bodyParser = require('body-parser');
-const { createUser, findUser } = require('./db');
+const apiRoutes = require('./routes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+// Parse JSON and form bodies
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Serve all frontend files from current folder
-app.use(express.static(__dirname));
+// API routes: /api/signup, /api/login, /api/calculate
+app.use('/api', apiRoutes);
 
-// Home page
+// Pages
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// Signup API
-app.post('/api/signup', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required' });
-    }
-
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters' });
-    }
-
-    const result = await createUser(email, password);
-
-    if (result.error) {
-      return res.status(400).json({ error: result.error });
-    }
-
-    res.json({
-      success: true,
-      user: result.user
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Signup failed' });
-  }
-});
-
-// Login API
-app.post('/api/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    const result = await findUser(email, password);
-
-    if (result.error) {
-      return res.status(401).json({ error: result.error });
-    }
-
-    res.json({
-      success: true,
-      user: result.user
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Login failed' });
-  }
-});
-
-// Dashboard page (optional if you have dashboard.html)
 app.get('/dashboard', (req, res) => {
   res.sendFile(path.join(__dirname, 'dashboard.html'));
+});
+
+// Serve only the frontend files. Serving the whole folder would also expose
+// server code and users.json (password hashes), so we list the files explicitly.
+const PUBLIC_FILES = ['index.html', 'dashboard.html', 'style.css', 'script.js'];
+PUBLIC_FILES.forEach(file => {
+  app.get('/' + file, (req, res) => res.sendFile(path.join(__dirname, file)));
 });
 
 // Start server

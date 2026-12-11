@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const { createUser, findUser } = require('./db');
 
 const router = express.Router();
-const JWT_SECRET = 'financeapp_secret_2024'; // In production, use env variable
+const JWT_SECRET = process.env.JWT_SECRET || 'financeapp_secret_2024'; // Set JWT_SECRET in production
 
 // POST /signup — Register a new user
 router.post('/signup', async (req, res) => {
